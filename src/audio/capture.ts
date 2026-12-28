@@ -8,7 +8,7 @@
 // dependency-free and unit-testable; the online DTW is tolerant of the
 // display-refresh-cadence jitter this introduces.
 
-import { yin, freqToMidi, midiToPc, type YinOptions } from './pitch.ts';
+import { yin, highpassFrame, freqToMidi, midiToPc, type YinOptions } from './pitch.ts';
 
 export interface AudioFrame {
   f0: number | null;
@@ -85,7 +85,9 @@ export class MicCapture {
       this.lastSampleT = nowS;
       elapsed = Math.max(1, Math.min(elapsed, this.buf.length));
       this.opt.onSamples?.(this.buf.subarray(this.buf.length - elapsed), this.ctx.sampleRate);
-      const pf = yin(this.buf, this.ctx.sampleRate, this.opt.yin);
+      // high-pass the window before pitch detection (rumble removal); the
+      // recorder above still gets the raw signal.
+      const pf = yin(highpassFrame(this.buf, this.ctx.sampleRate), this.ctx.sampleRate, this.opt.yin);
       const midi = freqToMidi(pf.f0);
       this.opt.onFrame({
         f0: pf.f0,

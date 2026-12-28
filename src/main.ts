@@ -85,6 +85,7 @@ let lastIdx = 0;
 let started = false;
 let doneShown = false;
 let capture: MicCapture | null = null;
+let clarityEma = 0;
 
 function globalIdx(verse0: number, line0: number): number {
   return (verseStarts[verse0] ?? 0) + line0;
@@ -99,15 +100,22 @@ function onFrame(frame: AudioFrame): void {
     prompter.show(gIdx);
     prompter.setDimmed(false);
   }
-  debug.update(frame, st, aligner.tempoFramesPerBeat);
+  if (frame.voiced) clarityEma = clarityEma * 0.92 + frame.clarity * 0.08;
+  debug.update(frame, st, aligner.tempoFramesPerBeat, clarityEma);
   recorder.log(performance.now() / 1000, frame.pc, frame.voiced, frame.clarity, st.position, ls.verse, ls.line, st.confidence);
 
   if (st.started) {
     if (!started) {
       started = true;
-      status.textContent = '';
       prompter.setDimmed(false);
     }
+    // A persistently low mic clarity means the input itself is degraded (a
+    // Bluetooth hands-free profile, a noisy room, heavy OS processing) — surface
+    // it instead of silently tracking garbage.
+    status.textContent =
+      clarityEma < 0.35
+        ? 'mic audio looks noisy — try disabling Bluetooth or using the built-in mic'
+        : '';
   } else {
     status.textContent = frame.voiced ? 'finding the key…' : 'listening for your voice…';
   }

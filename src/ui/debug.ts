@@ -66,7 +66,7 @@ export class DebugOverlay {
     return this.visible;
   }
 
-  update(frame: AudioFrame, state: AlignState, tempoFramesPerBeat: number): void {
+  update(frame: AudioFrame, state: AlignState, tempoFramesPerBeat: number, micClarity = 0): void {
     if (!this.visible) return;
 
     this.contour.push(frame.voiced && frame.f0 !== null ? frame.f0 : null);
@@ -84,7 +84,7 @@ export class DebugOverlay {
       `key ${sign}${state.keyOffset} → ${KEY_NAMES[resultKey] ?? '?'} · ` +
       `${state.started ? 'tracking' : 'listening…'} · ` +
       `voiced ${frame.voiced ? 'Y' : 'n'} · clarity ${frame.clarity.toFixed(2)} · ` +
-      `frames/beat ${tempoFramesPerBeat.toFixed(1)}`;
+      `mic ${micClarity.toFixed(2)} · frames/beat ${tempoFramesPerBeat.toFixed(1)}`;
   }
 
   private drawContour(): void {

@@ -133,6 +133,29 @@ export function yin(buf: Float32Array, sampleRate: number, opts: YinOptions = {}
   return { f0, voiced: true, clarity, rms };
 }
 
+/**
+ * One-pole high-pass (DC/rumble removal) applied per analysis window. Real mic
+ * captures carry handling/ HVAC/ Bluetooth low-frequency rumble (30-100 Hz) that
+ * sits under or inside the vocal fundamental band and wrecks periodicity; this
+ * strips it before YIN. State is reset per window, which is fine because the
+ * filter settles in a few ms inside a ~40 ms window.
+ */
+export function highpassFrame(buf: Float32Array, sampleRate: number, cutoff = 90): Float32Array {
+  const out = new Float32Array(buf.length);
+  const rc = 1 / (2 * Math.PI * cutoff);
+  const a = rc / (rc + 1 / sampleRate);
+  let prevX = 0;
+  let prevY = 0;
+  for (let i = 0; i < buf.length; i++) {
+    const x = buf[i] as number;
+    const y = a * (prevY + x - prevX);
+    out[i] = y;
+    prevX = x;
+    prevY = y;
+  }
+  return out;
+}
+
 /** Quantize a frequency to the nearest semitone; returns MIDI note number or null. */
 export function freqToMidi(f0: number | null): number | null {
   if (f0 === null || f0 <= 0) return null;

@@ -25,6 +25,9 @@ export interface AlignerOptions {
   keyBootstrapFrames?: number;
   /** cost of skipping one template syllable the singer omitted */
   skipCost?: number;
+  /** frames below this clarity are treated as unvoiced (hold), so a noisy mic
+   *  cannot drag the position around on garbage pitch */
+  minClarity?: number;
 }
 
 export interface AlignState {
@@ -67,6 +70,7 @@ export class OnlineAligner {
     this.opt = {
       keyBootstrapFrames: opts.keyBootstrapFrames ?? 20,
       skipCost: opts.skipCost ?? 2,
+      minClarity: opts.minClarity ?? 0.25,
     };
     this.col = new Float64Array(this.n);
     this.prev = new Float64Array(this.n);
@@ -99,8 +103,8 @@ export class OnlineAligner {
    * unvoiced. Returns the updated alignment state.
    */
   push(pc: number | null, voiced: boolean, clarity: number): AlignState {
-    if (!voiced || pc === null) {
-      // Pause / breath: hold position, let confidence decay.
+    if (!voiced || pc === null || clarity < this.opt.minClarity) {
+      // Pause / breath / unreliable frame: hold position, let confidence decay.
       this.confidence *= 0.85;
       return this.state(clarity);
     }
