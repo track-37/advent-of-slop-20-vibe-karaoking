@@ -1,0 +1,999 @@
+{
+ "id": "joy-to-the-world",
+ "title": "Joy to the World",
+ "tune": "ANTIOCH",
+ "key": "D",
+ "meter": [
+  8,
+  6,
+  8,
+  6,
+  6,
+  8
+ ],
+ "timeSignature": "2/4",
+ "tempo": 80,
+ "source": "Open Hymnal Project (public domain)",
+ "verses": [
+  {
+   "number": 1,
+   "lines": [
+    {
+     "text": "Joy to the world, the Lord is come!",
+     "syllables": [
+      {
+       "text": "Joy",
+       "pc": 2,
+       "beats": 1.0
+      },
+      {
+       "text": "to",
+       "pc": 1,
+       "beats": 0.75
+      },
+      {
+       "text": "the",
+       "pc": 11,
+       "beats": 0.25
+      },
+      {
+       "text": "world,",
+       "pc": 9,
+       "beats": 1.5
+      },
+      {
+       "text": "the",
+       "pc": 7,
+       "beats": 0.5
+      },
+      {
+       "text": "Lord",
+       "pc": 6,
+       "beats": 1.0
+      },
+      {
+       "text": "is",
+       "pc": 4,
+       "beats": 1.0
+      },
+      {
+       "text": "come!",
+       "pc": 2,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "Let earth receive her King;",
+     "syllables": [
+      {
+       "text": "Let",
+       "pc": 9,
+       "beats": 0.5
+      },
+      {
+       "text": "earth",
+       "pc": 11,
+       "beats": 1.5
+      },
+      {
+       "text": "re-",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "ceive",
+       "pc": 1,
+       "beats": 1.5
+      },
+      {
+       "text": "her",
+       "pc": 1,
+       "beats": 0.5
+      },
+      {
+       "text": "King;",
+       "pc": 2,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "Let ev'ry heart prepare Him room,",
+     "syllables": [
+      {
+       "text": "Let",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "ev-",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "'ry",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "heart",
+       "pc": 9,
+       "beats": 0.75
+      },
+      {
+       "text": "pre-",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "pare",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "Him",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "room,",
+       "pc": 9,
+       "beats": 0.75
+      }
+     ]
+    },
+    {
+     "text": "And Heav'n and nature sing,",
+     "syllables": [
+      {
+       "text": "And",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "Heav'n",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "and",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "na-",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "ture",
+       "pc": 6,
+       "beats": 0.25
+      },
+      {
+       "text": "sing,",
+       "pc": 9,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "And Heav'n and nature sing,",
+     "syllables": [
+      {
+       "text": "And",
+       "pc": 7,
+       "beats": 0.25
+      },
+      {
+       "text": "Heav'n",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "and",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "na-",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "ture",
+       "pc": 4,
+       "beats": 0.25
+      },
+      {
+       "text": "sing,",
+       "pc": 7,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "And Heav'n, and Heav'n, and nature sing.",
+     "syllables": [
+      {
+       "text": "And",
+       "pc": 6,
+       "beats": 0.25
+      },
+      {
+       "text": "Heav'n,",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "and",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "Heav'n,",
+       "pc": 9,
+       "beats": 0.75
+      },
+      {
+       "text": "and",
+       "pc": 7,
+       "beats": 0.5
+      },
+      {
+       "text": "na-",
+       "pc": 6,
+       "beats": 1.0
+      },
+      {
+       "text": "ture",
+       "pc": 4,
+       "beats": 1.0
+      },
+      {
+       "text": "sing.",
+       "pc": 2,
+       "beats": 2.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "lines": [
+    {
+     "text": "Joy to the earth, the Savior reigns!",
+     "syllables": [
+      {
+       "text": "Joy",
+       "pc": 2,
+       "beats": 1.0
+      },
+      {
+       "text": "to",
+       "pc": 1,
+       "beats": 0.75
+      },
+      {
+       "text": "the",
+       "pc": 11,
+       "beats": 0.25
+      },
+      {
+       "text": "earth,",
+       "pc": 9,
+       "beats": 1.5
+      },
+      {
+       "text": "the",
+       "pc": 7,
+       "beats": 0.5
+      },
+      {
+       "text": "Sa-",
+       "pc": 6,
+       "beats": 1.0
+      },
+      {
+       "text": "vior",
+       "pc": 4,
+       "beats": 1.0
+      },
+      {
+       "text": "reigns!",
+       "pc": 2,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "Let men their songs employ;",
+     "syllables": [
+      {
+       "text": "Let",
+       "pc": 9,
+       "beats": 0.5
+      },
+      {
+       "text": "men",
+       "pc": 11,
+       "beats": 1.5
+      },
+      {
+       "text": "their",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "songs",
+       "pc": 1,
+       "beats": 1.5
+      },
+      {
+       "text": "em-",
+       "pc": 1,
+       "beats": 0.5
+      },
+      {
+       "text": "ploy;",
+       "pc": 2,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "While fields and floods, rocks, hills and plains",
+     "syllables": [
+      {
+       "text": "While",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "fields",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "and",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "floods,",
+       "pc": 9,
+       "beats": 0.75
+      },
+      {
+       "text": "rocks,",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "hills",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "and",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "plains",
+       "pc": 9,
+       "beats": 0.75
+      }
+     ]
+    },
+    {
+     "text": "Repeat the sounding joy,",
+     "syllables": [
+      {
+       "text": "Re-",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "peat",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "the",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "sound-",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "ing",
+       "pc": 6,
+       "beats": 0.25
+      },
+      {
+       "text": "joy,",
+       "pc": 9,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "Repeat the sounding joy,",
+     "syllables": [
+      {
+       "text": "Re-",
+       "pc": 7,
+       "beats": 0.25
+      },
+      {
+       "text": "peat",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "the",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "sound-",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "ing",
+       "pc": 4,
+       "beats": 0.25
+      },
+      {
+       "text": "joy,",
+       "pc": 7,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "Repeat, repeat, the sounding joy.",
+     "syllables": [
+      {
+       "text": "Re-",
+       "pc": 6,
+       "beats": 0.25
+      },
+      {
+       "text": "peat,",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "re-",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "peat,",
+       "pc": 9,
+       "beats": 0.75
+      },
+      {
+       "text": "the",
+       "pc": 7,
+       "beats": 0.5
+      },
+      {
+       "text": "sound-",
+       "pc": 6,
+       "beats": 1.0
+      },
+      {
+       "text": "ing",
+       "pc": 4,
+       "beats": 1.0
+      },
+      {
+       "text": "joy.",
+       "pc": 2,
+       "beats": 2.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "lines": [
+    {
+     "text": "No more let sins and sorrows grow,",
+     "syllables": [
+      {
+       "text": "No",
+       "pc": 2,
+       "beats": 1.0
+      },
+      {
+       "text": "more",
+       "pc": 1,
+       "beats": 0.75
+      },
+      {
+       "text": "let",
+       "pc": 11,
+       "beats": 0.25
+      },
+      {
+       "text": "sins",
+       "pc": 9,
+       "beats": 1.5
+      },
+      {
+       "text": "and",
+       "pc": 7,
+       "beats": 0.5
+      },
+      {
+       "text": "sor-",
+       "pc": 6,
+       "beats": 1.0
+      },
+      {
+       "text": "rows",
+       "pc": 4,
+       "beats": 1.0
+      },
+      {
+       "text": "grow,",
+       "pc": 2,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "Nor thorns infest the ground;",
+     "syllables": [
+      {
+       "text": "Nor",
+       "pc": 9,
+       "beats": 0.5
+      },
+      {
+       "text": "thorns",
+       "pc": 11,
+       "beats": 1.5
+      },
+      {
+       "text": "in-",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "fest",
+       "pc": 1,
+       "beats": 1.5
+      },
+      {
+       "text": "the",
+       "pc": 1,
+       "beats": 0.5
+      },
+      {
+       "text": "ground;",
+       "pc": 2,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "He comes to make His blessings flow",
+     "syllables": [
+      {
+       "text": "He",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "comes",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "to",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "make",
+       "pc": 9,
+       "beats": 0.75
+      },
+      {
+       "text": "His",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "bless-",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "ings",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "flow",
+       "pc": 9,
+       "beats": 0.75
+      }
+     ]
+    },
+    {
+     "text": "Far as the curse is found,",
+     "syllables": [
+      {
+       "text": "Far",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "as",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "the",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "curse",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "is",
+       "pc": 6,
+       "beats": 0.25
+      },
+      {
+       "text": "found,",
+       "pc": 9,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "Far as the curse is found,",
+     "syllables": [
+      {
+       "text": "Far",
+       "pc": 7,
+       "beats": 0.25
+      },
+      {
+       "text": "as",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "the",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "curse",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "is",
+       "pc": 4,
+       "beats": 0.25
+      },
+      {
+       "text": "found,",
+       "pc": 7,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "Far as, far as, the curse is found.",
+     "syllables": [
+      {
+       "text": "Far",
+       "pc": 6,
+       "beats": 0.25
+      },
+      {
+       "text": "as,",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "far",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "as,",
+       "pc": 9,
+       "beats": 0.75
+      },
+      {
+       "text": "the",
+       "pc": 7,
+       "beats": 0.5
+      },
+      {
+       "text": "curse",
+       "pc": 6,
+       "beats": 1.0
+      },
+      {
+       "text": "is",
+       "pc": 4,
+       "beats": 1.0
+      },
+      {
+       "text": "found.",
+       "pc": 2,
+       "beats": 2.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "lines": [
+    {
+     "text": "He rules the world with truth and grace,",
+     "syllables": [
+      {
+       "text": "He",
+       "pc": 2,
+       "beats": 1.0
+      },
+      {
+       "text": "rules",
+       "pc": 1,
+       "beats": 0.75
+      },
+      {
+       "text": "the",
+       "pc": 11,
+       "beats": 0.25
+      },
+      {
+       "text": "world",
+       "pc": 9,
+       "beats": 1.5
+      },
+      {
+       "text": "with",
+       "pc": 7,
+       "beats": 0.5
+      },
+      {
+       "text": "truth",
+       "pc": 6,
+       "beats": 1.0
+      },
+      {
+       "text": "and",
+       "pc": 4,
+       "beats": 1.0
+      },
+      {
+       "text": "grace,",
+       "pc": 2,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "And makes the nations prove",
+     "syllables": [
+      {
+       "text": "And",
+       "pc": 9,
+       "beats": 0.5
+      },
+      {
+       "text": "makes",
+       "pc": 11,
+       "beats": 1.5
+      },
+      {
+       "text": "the",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "na-",
+       "pc": 1,
+       "beats": 1.5
+      },
+      {
+       "text": "tions",
+       "pc": 1,
+       "beats": 0.5
+      },
+      {
+       "text": "prove",
+       "pc": 2,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "The glories of His righteousness,",
+     "syllables": [
+      {
+       "text": "The",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "glo-",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "ries",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "of",
+       "pc": 9,
+       "beats": 0.75
+      },
+      {
+       "text": "His",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "right-",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "eous-",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "ness,",
+       "pc": 9,
+       "beats": 0.75
+      }
+     ]
+    },
+    {
+     "text": "And wonders of His love,",
+     "syllables": [
+      {
+       "text": "And",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "won-",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "ders",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "of",
+       "pc": 6,
+       "beats": 0.5
+      },
+      {
+       "text": "His",
+       "pc": 6,
+       "beats": 0.25
+      },
+      {
+       "text": "love,",
+       "pc": 9,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "And wonders of His love,",
+     "syllables": [
+      {
+       "text": "And",
+       "pc": 7,
+       "beats": 0.25
+      },
+      {
+       "text": "won-",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "ders",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "of",
+       "pc": 4,
+       "beats": 0.5
+      },
+      {
+       "text": "His",
+       "pc": 4,
+       "beats": 0.25
+      },
+      {
+       "text": "love,",
+       "pc": 7,
+       "beats": 1.5
+      }
+     ]
+    },
+    {
+     "text": "And wonders, wonders, of His love.",
+     "syllables": [
+      {
+       "text": "And",
+       "pc": 6,
+       "beats": 0.25
+      },
+      {
+       "text": "won-",
+       "pc": 2,
+       "beats": 0.5
+      },
+      {
+       "text": "ders,",
+       "pc": 11,
+       "beats": 0.5
+      },
+      {
+       "text": "won-",
+       "pc": 9,
+       "beats": 0.75
+      },
+      {
+       "text": "ders,",
+       "pc": 7,
+       "beats": 0.5
+      },
+      {
+       "text": "of",
+       "pc": 6,
+       "beats": 1.0
+      },
+      {
+       "text": "His",
+       "pc": 4,
+       "beats": 1.0
+      },
+      {
+       "text": "love.",
+       "pc": 2,
+       "beats": 2.0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
