@@ -23,6 +23,8 @@ export interface CaptureOptions {
   fftSize?: number;
   yin?: YinOptions;
   onFrame: (frame: AudioFrame) => void;
+  /** called each tick with the live mic buffer (callers must copy if they keep it) */
+  onSamples?: (samples: Float32Array, sampleRate: number) => void;
   /** called once the mic is live and the analysis loop is running */
   onReady?: () => void;
   onError?: (err: unknown) => void;
@@ -35,6 +37,7 @@ export class MicCapture {
   private buf: Float32Array<ArrayBuffer> | null = null;
   private rafId = 0;
   private running = false;
+  private lastSampleT = -1;
   private opt: CaptureOptions;
 
   constructor(opt: CaptureOptions) {
@@ -69,10 +72,19 @@ export class MicCapture {
     this.buf = new Float32Array(this.analyser.fftSize);
 
     this.running = true;
+    this.lastSampleT = -1;
     this.opt.onReady?.();
     const tick = (): void => {
       if (!this.running || !this.analyser || !this.buf || !this.ctx) return;
       this.analyser.getFloatTimeDomainData(this.buf);
+      // Hand the recorder only the samples that are NEW since the last tick, so
+      // the exported stream is continuous rather than a stack of overlapping
+      // windows (which would come out time-compressed).
+      const nowS = this.ctx.currentTime;
+      let elapsed = this.lastSampleT < 0 ? this.buf.length : Math.round((nowS - this.lastSampleT) * this.ctx.sampleRate);
+      this.lastSampleT = nowS;
+      elapsed = Math.max(1, Math.min(elapsed, this.buf.length));
+      this.opt.onSamples?.(this.buf.subarray(this.buf.length - elapsed), this.ctx.sampleRate);
       const pf = yin(this.buf, this.ctx.sampleRate, this.opt.yin);
       const midi = freqToMidi(pf.f0);
       this.opt.onFrame({

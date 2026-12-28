@@ -8,6 +8,7 @@ import './style.css';
 import songJson from './data/joy-to-the-world.json';
 import { flatten, keyToPc, type Song, type FlatSyllable } from './song.ts';
 import { MicCapture, type AudioFrame } from './audio/capture.ts';
+import { MicRecorder, downloadBlob } from './audio/recorder.ts';
 import { OnlineAligner } from './align/aligner.ts';
 import { LineMachine } from './align/linemachine.ts';
 import { Teleprompter, type PromptLine } from './ui/teleprompter.ts';
@@ -37,7 +38,9 @@ debugBtn.textContent = 'debug';
 const againBtn = el('button', 'btn ghost');
 againBtn.textContent = 'sing again';
 againBtn.hidden = true;
-controls.append(startBtn, againBtn, debugBtn);
+const exportBtn = el('button', 'btn ghost');
+exportBtn.textContent = 'export mic log';
+controls.append(startBtn, againBtn, debugBtn, exportBtn);
 
 const status = el('div', 'status');
 status.textContent = '';
@@ -74,6 +77,7 @@ prompter.show(0);
 prompter.setDimmed(true);
 
 const debug = new DebugOverlay(debugRoot, flat.length, keyToPc(song.key));
+const recorder = new MicRecorder();
 
 let aligner = new OnlineAligner(flat);
 let lm = new LineMachine(song, flat);
@@ -96,6 +100,7 @@ function onFrame(frame: AudioFrame): void {
     prompter.setDimmed(false);
   }
   debug.update(frame, st, aligner.tempoFramesPerBeat);
+  recorder.log(performance.now() / 1000, frame.pc, frame.voiced, frame.clarity, st.position, ls.verse, ls.line, st.confidence);
 
   if (st.started) {
     if (!started) {
@@ -118,7 +123,7 @@ async function start(): Promise<void> {
   startBtn.disabled = true;
   startBtn.textContent = 'asking for the mic…';
   status.textContent = '';
-  capture = new MicCapture({ onFrame });
+  capture = new MicCapture({ onFrame, onSamples: (s, sr) => recorder.record(s, sr) });
   try {
     await capture.start();
     startBtn.hidden = true;
@@ -152,6 +157,14 @@ doneBtn.addEventListener('click', () => {
 });
 againBtn.addEventListener('click', () => reset());
 debugBtn.addEventListener('click', () => debug.toggle());
+exportBtn.addEventListener('click', () => {
+  if (!recorder.hasAudio) {
+    status.textContent = 'nothing recorded yet — start singing first';
+    return;
+  }
+  downloadBlob('day20-debug.json', recorder.exportBlob(song.id));
+  status.textContent = 'saved day20-debug.json — send it over';
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'd' || e.key === 'D') debug.toggle();
 });
