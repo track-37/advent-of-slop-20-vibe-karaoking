@@ -1,4 +1,163 @@
-// The page starts here. This line only shows that it is published.
+// Day 20 — "Vibe karaoking". Sing "Joy to the World" a cappella from memory and
+// the words follow you: the current line lights white, the next two show gray.
+//
+// Pipeline: mic -> YIN pitch -> online DTW against the Antioch template ->
+// line state machine (hysteresis) -> teleprompter. See research/day20-*.md.
+
+import './style.css';
+import songJson from './data/joy-to-the-world.json';
+import { flatten, keyToPc, type Song, type FlatSyllable } from './song.ts';
+import { MicCapture, type AudioFrame } from './audio/capture.ts';
+import { OnlineAligner } from './align/aligner.ts';
+import { LineMachine } from './align/linemachine.ts';
+import { Teleprompter, type PromptLine } from './ui/teleprompter.ts';
+import { DebugOverlay } from './ui/debug.ts';
+
 const app = document.querySelector<HTMLElement>('#app');
 if (app === null) throw new Error('Missing #app in index.html');
-app.textContent = 'Nothing here yet.';
+
+const song = songJson as Song;
+const flat: FlatSyllable[] = flatten(song);
+
+// ---- DOM ----
+const stage = el('div', 'stage');
+const titleBlock = el('div', 'title-block');
+const h1 = el('h1', 'title');
+h1.textContent = song.title;
+const subtitle = el('div', 'subtitle');
+subtitle.textContent = `${song.tune ?? ''} · sing along — the words follow you`.trim();
+titleBlock.append(h1, subtitle);
+
+const prompterRoot = el('div', 'prompter-root');
+const controls = el('div', 'controls');
+const startBtn = el('button', 'btn start');
+startBtn.textContent = 'Start singing';
+const debugBtn = el('button', 'btn ghost debug-toggle');
+debugBtn.textContent = 'debug';
+const againBtn = el('button', 'btn ghost');
+againBtn.textContent = 'sing again';
+againBtn.hidden = true;
+controls.append(startBtn, againBtn, debugBtn);
+
+const status = el('div', 'status');
+status.textContent = '';
+stage.append(titleBlock, prompterRoot, controls, status);
+
+const doneCard = el('div', 'done-card');
+doneCard.hidden = true;
+const doneInner = el('div', 'done-inner');
+const doneTitle = el('div', 'done-title');
+doneTitle.textContent = 'Amen.';
+const doneSub = el('div', 'done-sub');
+doneSub.textContent = `You sang all ${song.verses.length} verses of ${song.title}.`;
+const doneBtn = el('button', 'btn');
+doneBtn.textContent = 'Sing it again';
+doneInner.append(doneTitle, doneSub, doneBtn);
+doneCard.appendChild(doneInner);
+
+const debugRoot = el('div', 'debug-root');
+app.append(stage, doneCard, debugRoot);
+
+// ---- components ----
+const allLines: PromptLine[] = [];
+const verseStarts: number[] = [];
+song.verses.forEach((v, vi) => {
+  verseStarts[vi] = allLines.length;
+  v.lines.forEach((l, li) => {
+    allLines.push({ verse: v.number, line: li, text: l.text });
+  });
+});
+
+const prompter = new Teleprompter(prompterRoot, allLines);
+prompter.setVerseStarts(verseStarts);
+prompter.show(0);
+prompter.setDimmed(true);
+
+const debug = new DebugOverlay(debugRoot, flat.length, keyToPc(song.key));
+
+let aligner = new OnlineAligner(flat);
+let lm = new LineMachine(song, flat);
+let lastIdx = 0;
+let started = false;
+let doneShown = false;
+let capture: MicCapture | null = null;
+
+function globalIdx(verse0: number, line0: number): number {
+  return (verseStarts[verse0] ?? 0) + line0;
+}
+
+function onFrame(frame: AudioFrame): void {
+  const st = aligner.push(frame.pc, frame.voiced, frame.clarity);
+  const ls = lm.update(st);
+  const gIdx = globalIdx(ls.verse, ls.line);
+  if (gIdx !== lastIdx) {
+    lastIdx = gIdx;
+    prompter.show(gIdx);
+    prompter.setDimmed(false);
+  }
+  debug.update(frame, st, aligner.tempoFramesPerBeat);
+
+  if (st.started) {
+    if (!started) {
+      started = true;
+      status.textContent = '';
+      prompter.setDimmed(false);
+    }
+  } else {
+    status.textContent = frame.voiced ? 'finding the key…' : 'listening for your voice…';
+  }
+
+  if (ls.done && !doneShown) {
+    doneShown = true;
+    doneCard.hidden = false;
+    doneCard.classList.add('show');
+  }
+}
+
+async function start(): Promise<void> {
+  startBtn.disabled = true;
+  startBtn.textContent = 'asking for the mic…';
+  status.textContent = '';
+  capture = new MicCapture({ onFrame });
+  try {
+    await capture.start();
+    startBtn.hidden = true;
+    againBtn.hidden = false;
+    status.textContent = 'listening for your voice…';
+  } catch {
+    startBtn.disabled = false;
+    startBtn.textContent = 'Start singing';
+    status.textContent = 'Microphone unavailable — check the browser permission and reload.';
+  }
+}
+
+function reset(): void {
+  aligner = new OnlineAligner(flat);
+  lm = new LineMachine(song, flat);
+  lastIdx = 0;
+  started = false;
+  doneShown = false;
+  doneCard.classList.remove('show');
+  doneCard.hidden = true;
+  prompter.show(0);
+  prompter.setDimmed(true);
+  status.textContent = capture === null ? '' : 'listening for your voice…';
+}
+
+startBtn.addEventListener('click', () => void start());
+doneBtn.addEventListener('click', () => {
+  reset();
+  // keep the mic live; if it was stopped, restart it
+  if (capture === null) void start();
+});
+againBtn.addEventListener('click', () => reset());
+debugBtn.addEventListener('click', () => debug.toggle());
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'd' || e.key === 'D') debug.toggle();
+});
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = cls;
+  return node;
+}
