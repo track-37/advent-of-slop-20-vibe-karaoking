@@ -68,7 +68,7 @@ node tools/test-align.ts 4 0 100 0 0 0   # verses keyOff tempo noise pauseEvery 
 - **Agent:** OpenCode, working from the workspace plan; three parallel research passes (pitch
   models, lyric-sync/query-by-humming, church/hymn/runtime) fed the design.
 - **Tokens** (session `ses_d42d02ec2ffdXfhVen2p9HJMaX`, as of the final push):
-  1,241,491 in / 68,971 out / 159,716 reasoning / 22,554,084 cache-read.
+  1,244,202 in / 75,733 out / 170,667 reasoning / 30,155,740 cache-read.
 
 ## Commands
 
