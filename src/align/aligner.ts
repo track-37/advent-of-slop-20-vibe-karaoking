@@ -11,10 +11,12 @@
 //     grid is assumed.
 //   - Pauses/mistakes: unvoiced frames never advance the path; the DTW is
 //     past-only (online), so a stumble cannot drag the position backwards.
-//   - Same-pitch runs (repeated notes) are disambiguated by a duration nudge:
-//     a running "voiced frames per beat" estimate forces an advance when the
-//     singer has clearly spent longer on a syllable than its written value,
-//     guarded by a pitch-plausibility check so a genuinely held note is safe.
+//   - The DTW column is the single source of truth for position. Runs of the
+//     same pitch (the five F#'s in "And heav'n and nature sing") tie in cost and
+//     the path lags within the line; that lag is sub-line and invisible at line
+//     granularity. An earlier duration "nudge" that tried to march through such
+//     runs double-counted beats whenever the argmin dipped back, deflating the
+//     frames-per-beat estimate and running away several verses ahead — removed.
 
 import type { FlatSyllable } from '../song.ts';
 
@@ -23,10 +25,6 @@ export interface AlignerOptions {
   keyBootstrapFrames?: number;
   /** cost of skipping one template syllable the singer omitted */
   skipCost?: number;
-  /** how many voiced frames past a syllable's expected length before nudging on */
-  overdueFactor?: number;
-  /** max extra cost (semitones) for the next syllable to still be plausible */
-  advancePlausibility?: number;
 }
 
 export interface AlignState {
@@ -59,8 +57,7 @@ export class OnlineAligner {
   private voicedFrames = 0;
   private beatsCovered = 0;
   private framesPerBeat = 12;
-  private framesAtPos = 0;
-  private lastPos = 0;
+  private maxPos = 0;
   private doneRun = 0;
   private confidence = 0;
 
@@ -70,8 +67,6 @@ export class OnlineAligner {
     this.opt = {
       keyBootstrapFrames: opts.keyBootstrapFrames ?? 20,
       skipCost: opts.skipCost ?? 2,
-      overdueFactor: opts.overdueFactor ?? 1.6,
-      advancePlausibility: opts.advancePlausibility ?? 2.5,
     };
     this.col = new Float64Array(this.n);
     this.prev = new Float64Array(this.n);
@@ -85,8 +80,7 @@ export class OnlineAligner {
     this.prev[0] = 0;
     this.col.fill(INF);
     this.best = 0;
-    this.lastPos = 0;
-    this.framesAtPos = 0;
+    this.maxPos = 0;
   }
 
   /** circular pitch-class distance, 0..6 */
@@ -107,7 +101,6 @@ export class OnlineAligner {
   push(pc: number | null, voiced: boolean, clarity: number): AlignState {
     if (!voiced || pc === null) {
       // Pause / breath: hold position, let confidence decay.
-      this.framesAtPos += 0; // pauses do not count toward a syllable's duration
       this.confidence *= 0.85;
       return this.state(clarity);
     }
@@ -150,34 +143,18 @@ export class OnlineAligner {
       }
     }
 
-    // --- duration nudge for same-pitch runs ---
-    if (best === this.lastPos) {
-      this.framesAtPos++;
-    } else {
-      this.framesAtPos = 0;
-    }
-
-    if (best === this.lastPos && this.framesPerBeat > 0) {
-      const expected = this.t[best]!.beats * this.framesPerBeat * this.opt.overdueFactor;
-      if (this.framesAtPos > expected && best + 1 < this.n) {
-        // Plausibility: the next syllable must not be wildly worse than current.
-        const gap = this.col[best + 1]! - bestVal;
-        if (gap <= this.opt.advancePlausibility) {
-          best = best + 1;
-        }
-      }
-    }
-
-    // --- update tempo estimate + beat accounting ---
-    if (best > this.lastPos) {
-      for (let i = this.lastPos; i < best; i++) {
+    // --- tempo estimate for the debug readout, on a monotonic high-water mark
+    // so a syllable's beats are added exactly once even if the argmin dips back
+    // on a later frame (a reverted position must never re-add its beats) ---
+    if (best > this.maxPos) {
+      for (let i = this.maxPos; i < best; i++) {
         this.beatsCovered += this.t[i]!.beats;
       }
+      this.maxPos = best;
       if (this.beatsCovered > 2) {
         this.framesPerBeat = this.voicedFrames / this.beatsCovered;
       }
     }
-    this.lastPos = best;
     this.best = best;
 
     // --- confidence: alignment margin + frame clarity ---
