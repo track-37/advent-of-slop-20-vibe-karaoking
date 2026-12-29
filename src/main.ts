@@ -129,11 +129,17 @@ function onFrame(frame: AudioFrame): void {
   debug.update(frame, st, aligner.tempoFramesPerBeat, clarityEma);
   recorder.log(performance.now() / 1000, frame.pc, frame.voiced, frame.clarity, fused, ls.verse, ls.line, st.confidence);
 
+  // Un-dim the moment singing starts -- the first syllable onset -- NOT only once
+  // the key bootstrap locks. The bootstrap needs 20-32 voiced frames, which on a
+  // phone with a sagging frame rate is several seconds; by the time it locks the
+  // singer is already on line 2, so line 1 never showed bright (the reported
+  // "first line doesn't highlight until I'm at the second"). The onset cursor
+  // (rhythm) starts on the first attack, well before the key is known.
+  if ((rhythm.hasStarted || st.started) && !started) {
+    started = true;
+    prompter.setDimmed(false);
+  }
   if (st.started) {
-    if (!started) {
-      started = true;
-      prompter.setDimmed(false);
-    }
     // A persistently low mic clarity means the input itself is degraded (a
     // Bluetooth hands-free profile, a noisy room, heavy OS processing) — surface
     // it instead of silently tracking garbage.

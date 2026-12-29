@@ -9,6 +9,17 @@
 // display-refresh-cadence jitter this introduces.
 
 import { yin, highpassFrame, freqToMidi, midiToPc, type YinOptions } from './pitch.ts';
+import { downsample } from './recorder.ts';
+
+/** Pitch is analysed at this rate, not the device's native one. The voice
+ *  fundamental (70-165 Hz) and its harmonics fit far below 16 kHz's Nyquist, and
+ *  16 kHz is exactly the rate the debug export (and therefore all offline tuning)
+ *  uses, so live and tuned pipelines see the same signal. */
+const PITCH_RATE = 16000;
+
+/** Window (seconds) for the onset detector's energy envelope -- shorter than the
+ *  pitch window because syllable attacks are sharp. Matches the offline tuning. */
+const ONSET_WINDOW_SEC = 0.064;
 
 export interface AudioFrame {
   f0: number | null;
@@ -88,16 +99,38 @@ export class MicCapture {
       this.lastSampleT = nowS;
       elapsed = Math.max(1, Math.min(elapsed, this.buf.length));
       this.opt.onSamples?.(this.buf.subarray(this.buf.length - elapsed), this.ctx.sampleRate);
+      // Decimate to 16 kHz before pitch detection. YIN on the raw 4096@48k
+      // window is O(n*tauMax) ~ 3.3M ops/frame -- too slow for a phone, where
+      // the loop sagged to ~9 fps and left gaps in the onset energy envelope
+      // (the highlight then raced or lagged). At 16 kHz the same ~85 ms window
+      // is ~1365 samples with tauMax 266: ~9x cheaper, so the frame rate (and
+      // with it the envelope sampling density and key-bootstrap speed) recovers.
+      // The 85 ms TIME window is preserved -- still ~6 periods of a 74 Hz
+      // fundamental -- and 16 kHz is the rate the export/offline tuning uses.
+      const ds = downsample(this.buf, this.ctx.sampleRate, PITCH_RATE);
       // high-pass the window before pitch detection (rumble removal); the
-      // recorder above still gets the raw signal.
-      const pf = yin(highpassFrame(this.buf, this.ctx.sampleRate), this.ctx.sampleRate, this.opt.yin);
+      // recorder above still gets the raw native-rate signal.
+      const dsHp = highpassFrame(ds, PITCH_RATE);
+      const pf = yin(dsHp, PITCH_RATE, this.opt.yin);
+      // Onset energy on a SHORT (~64 ms) recent window of the same high-passed
+      // signal, decoupled from the 85 ms pitch window. Syllable attacks are sharp;
+      // smearing the rms over the 85 ms pitch window blurs them and makes onset
+      // detection measurably worse (~2.5x on the marked recordings). 64 ms is the
+      // window the detector was tuned against offline, so this keeps live and
+      // tuned pipelines seeing the same energy envelope.
+      const onsetLen = Math.min(dsHp.length, Math.round(ONSET_WINDOW_SEC * PITCH_RATE));
+      let sumSq = 0;
+      for (let i = dsHp.length - onsetLen; i < dsHp.length; i++) {
+        const x = dsHp[i] as number;
+        sumSq += x * x;
+      }
       const midi = freqToMidi(pf.f0);
       this.opt.onFrame({
         f0: pf.f0,
         pc: midi === null ? null : midiToPc(midi),
         voiced: pf.voiced,
         clarity: pf.clarity,
-        rms: pf.rms,
+        rms: Math.sqrt(sumSq / onsetLen),
       });
       this.rafId = requestAnimationFrame(tick);
     };

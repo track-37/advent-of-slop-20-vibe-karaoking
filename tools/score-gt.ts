@@ -17,6 +17,8 @@ const flat = flatten(song);
 const gt = JSON.parse(readFileSync(process.argv[3], 'utf8'));
 const dipOverride = process.argv[4] ? Number(process.argv[4]) : undefined;
 const miOverride = process.argv[5] ? Number(process.argv[5]) : undefined;
+const FRAME = process.argv[6] ? Number(process.argv[6]) : 1024;
+const HOP = process.argv[7] ? Number(process.argv[7]) : 512;
 
 const buf = readFileSync(process.argv[2]);
 const sr = buf.readUInt32LE(24);
@@ -28,10 +30,12 @@ const dur = samples.length / sr;
 const marks = new Map<number, number>();
 for (const m of gt.marks as { g: number; start: number }[]) if (m.start < dur - 0.3) marks.set(m.g, m.start);
 
-const FRAME = 1024, HOP = 512;
-const det = new OnsetDetector(dipOverride !== undefined || miOverride !== undefined
-  ? { ...(dipOverride !== undefined ? { dipFactor: dipOverride } : {}), ...(miOverride !== undefined ? { minInterval: miOverride } : {}) }
-  : {});
+const voicedOverride = process.env.VOICED === '0' ? false : process.env.VOICED === '1' ? true : undefined;
+const det = new OnsetDetector({
+  ...(dipOverride !== undefined ? { dipFactor: dipOverride } : {}),
+  ...(miOverride !== undefined ? { minInterval: miOverride } : {}),
+  ...(voicedOverride !== undefined ? { requireVoiced: voicedOverride } : {}),
+});
 const aligner = new OnlineAligner(flat);
 const lm = new LineMachine(song, flat);
 const rhythm = new RhythmTracker(flat.length);
@@ -54,12 +58,19 @@ for (let s = 0; s + FRAME < samples.length; s += HOP) {
   if (g !== lastG) { if (!starts.has(g)) starts.set(g, rel); lastG = g; }
 }
 const errs: number[] = [];
+const sortedMarks = [...marks].sort((a, b) => a[1] - b[1]);
 console.log(`${process.argv[2].split('/').pop()} (dur ${dur.toFixed(1)}s, ${marks.size} valid marks):`);
-for (const [g, ts] of [...marks].sort((a, b) => a[1] - b[1])) {
+for (const [g, ts] of sortedMarks) {
   const d = starts.get(g);
-  if (d === undefined) { console.log(`  g${g} true ${ts.toFixed(2)} —`); continue; }
+  if (d === undefined) { console.log(`  g${g} true ${ts.toFixed(2)} — UNREACHED`); continue; }
   const e = d - ts; errs.push(Math.abs(e));
   console.log(`  g${g} true ${ts.toFixed(2)} tracker ${d.toFixed(2)} ${e >= 0 ? '+' : ''}${e.toFixed(2)}`);
 }
 const mean = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : NaN;
-console.log(`  mean|err|=${Number.isFinite(mean) ? mean.toFixed(2) : 'n/a'}s over ${errs.length} lines`);
+// coverage-guarded mean: an unreached line counts as an error of at least the
+// time from its true start to the end of the recording (the tracker was stuck
+// behind for that long), so a config that freezes cannot score a flattery 0.
+let penalized = errs.length ? errs.reduce((a, b) => a + b, 0) : 0;
+for (const [g, ts] of sortedMarks) if (!starts.has(g)) penalized += Math.max(1, dur - ts);
+penalized /= sortedMarks.length;
+console.log(`  coverage=${errs.length}/${sortedMarks.length}  mean|err|(matched)=${Number.isFinite(mean) ? mean.toFixed(2) : 'n/a'}s  penalized=${penalized.toFixed(2)}s`);

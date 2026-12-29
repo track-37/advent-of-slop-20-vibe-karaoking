@@ -107,7 +107,7 @@ export class MicRecorder {
   }
 }
 
-function downsample(src: Float32Array, srcRate: number, dstRate: number): Float32Array {
+export function downsample(src: Float32Array, srcRate: number, dstRate: number): Float32Array {
   if (srcRate === dstRate || src.length === 0) return src;
   const ratio = srcRate / dstRate;
   const outLen = Math.floor(src.length / ratio);
