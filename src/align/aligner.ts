@@ -7,10 +7,15 @@
 //   - Key-invariant by representation: matching happens on pitch classes with a
 //     single global key offset, estimated once from the opening phrase by trying
 //     all 12 transpositions (SingStar-style octave-ignoring falls out of this).
-//   - Tempo-free: a banded-free online DTW warps to the singer's pace; no beat
-//     grid is assumed.
+//   - Tempo-free: a banded online DTW warps to the singer's pace; no beat grid
+//     is assumed.
 //   - Pauses/mistakes: unvoiced frames never advance the path; the DTW is
 //     past-only (online), so a stumble cannot drag the position backwards.
+//   - Monotonic, evidence-gated pick: the reported position only moves forward,
+//     scanning a bounded lookahead and requiring the target to beat holding by a
+//     cost margin. The raw column argmin is free to leap (a spurious match a
+//     dozen syllables ahead, or a near-flat landscape under a wrong key lock),
+//     which is what made the highlight skip verses.
 //   - The DTW column is the single source of truth for position. Runs of the
 //     same pitch (the five F#'s in "And heav'n and nature sing") tie in cost and
 //     the path lags within the line; that lag is sub-line and invisible at line
@@ -21,13 +26,21 @@
 import type { FlatSyllable } from '../song.ts';
 
 export interface AlignerOptions {
-  /** voiced frames collected before the key is locked */
+  /** voiced frames collected before the key is locked at the earliest */
   keyBootstrapFrames?: number;
+  /** hard cap: lock the key even if the winner is not clear by then */
+  keyBootstrapMax?: number;
+  /** best key must beat the runner-up by this DTW cost before locking early */
+  keyMargin?: number;
   /** cost of skipping one template syllable the singer omitted */
   skipCost?: number;
   /** frames below this clarity are treated as unvoiced (hold), so a noisy mic
    *  cannot drag the position around on garbage pitch */
   minClarity?: number;
+  /** how far ahead of the current position the search may look, in syllables */
+  lookahead?: number;
+  /** cost margin the next position must beat the current by before advancing */
+  advanceMargin?: number;
 }
 
 export interface AlignState {
@@ -69,8 +82,12 @@ export class OnlineAligner {
     this.n = template.length;
     this.opt = {
       keyBootstrapFrames: opts.keyBootstrapFrames ?? 20,
+      keyBootstrapMax: opts.keyBootstrapMax ?? 48,
+      keyMargin: opts.keyMargin ?? 0.25,
       skipCost: opts.skipCost ?? 2,
       minClarity: opts.minClarity ?? 0.25,
+      lookahead: opts.lookahead ?? 6,
+      advanceMargin: opts.advanceMargin ?? 1.5,
     };
     this.col = new Float64Array(this.n);
     this.prev = new Float64Array(this.n);
@@ -113,12 +130,20 @@ export class OnlineAligner {
 
     if (!this.keyLocked) {
       this.boot.push(pc);
-      if (this.boot.length < this.opt.keyBootstrapFrames) {
-        return this.state(clarity);
+      const nBoot = this.boot.length;
+      if (nBoot >= this.opt.keyBootstrapFrames) {
+        // Lock once the best key clearly beats the runner-up, or once more
+        // frames will not help. An ambiguous opening (a narrow range of notes,
+        // a hummed pickup) can make several offsets tie; locking on the first
+        // thin margin is what made a wrong key stick for the whole song.
+        const est = this.estimateKey(this.boot);
+        if (est.margin >= this.opt.keyMargin || nBoot >= this.opt.keyBootstrapMax) {
+          this.keyOffset = est.offset;
+          this.keyLocked = true;
+          this.resetDp();
+        }
       }
-      this.keyOffset = this.estimateKey(this.boot);
-      this.keyLocked = true;
-      this.resetDp();
+      if (!this.keyLocked) return this.state(clarity);
       // fall through: track this frame with the locked key
     }
 
@@ -132,18 +157,41 @@ export class OnlineAligner {
       this.col[i] = c + Math.min(fromDiag, fromHold, fromSkip);
     }
 
-    // --- pick the position ---
-    let best = 0;
-    let bestVal = this.col[0]!;
+    // --- pick the position: monotonic, banded, evidence-gated ---
+    // The raw column argmin is free to leap anywhere — a spurious strong match a
+    // dozen syllables ahead, or (under a wrong key lock) a near-flat cost
+    // landscape where every position ties and the argmin random-walks. Instead
+    // the reported position only moves FORWARD, scanning at most `lookahead`
+    // syllables past the high-water mark, stepping at most `maxStep` per frame,
+    // and only when the target beats holding at the current position by
+    // `advanceMargin`. Ambiguous or wrong frames hold the line instead of
+    // dragging it.
+    const hi = Math.min(this.n - 1, this.maxPos + this.opt.lookahead);
+    let cand = this.maxPos;
+    let candVal = this.col[this.maxPos]!;
     let secondVal = INF;
-    for (let i = 1; i < this.n; i++) {
+    for (let i = this.maxPos + 1; i <= hi; i++) {
       const v = this.col[i]!;
-      if (v < bestVal) {
-        secondVal = bestVal;
-        bestVal = v;
-        best = i;
+      if (v < candVal) {
+        secondVal = candVal;
+        candVal = v;
+        cand = i;
       } else if (v < secondVal) {
         secondVal = v;
+      }
+    }
+    let best = this.maxPos;
+    if (cand > this.maxPos) {
+      // Gate on the cumulative-cost margin at the candidate itself. Do NOT clamp
+      // the move to a nearer position and re-check there: when the singer is a
+      // few syllables ahead, a clamped target's note does not match what is being
+      // sung, the margin never passes, and the position deadlocks. The band
+      // (lookahead) already bounds how far one frame may jump; the margin is the
+      // evidence gate. On a flat cost landscape (wrong key lock) the candidate can
+      // never beat the hold by the margin, so the position holds instead of
+      // random-walking away.
+      if (candVal <= this.col[this.maxPos]! - this.opt.advanceMargin) {
+        best = cand;
       }
     }
 
@@ -161,10 +209,12 @@ export class OnlineAligner {
     }
     this.best = best;
 
-    // --- confidence: alignment margin + frame clarity ---
-    const margin = secondVal === INF ? 1 : Math.min(1, (secondVal - bestVal) / 4);
-    const target = 0.5 * margin + 0.5 * clarity;
-    this.confidence = this.confidence * 0.8 + target * 0.2;
+    // --- confidence: how clearly the band separates the best from the
+    // runner-up, blended with frame clarity ---
+    const sep = secondVal === INF ? 4 : secondVal - candVal;
+    const margin = Math.min(1, sep / 4);
+    const confTarget = 0.5 * margin + 0.5 * clarity;
+    this.confidence = this.confidence * 0.8 + confTarget * 0.2;
 
     // --- done detection ---
     if (best >= this.n - 1) {
@@ -209,19 +259,24 @@ export class OnlineAligner {
     return minEnd / k;
   }
 
-  /** Try all 12 transpositions against the opening phrase; keep the best. */
-  private estimateKey(bootPcs: number[]): number {
+  /** Try all 12 transpositions against the opening phrase. Returns the best
+   *  offset and how much it beats the runner-up by (the lock confidence). */
+  private estimateKey(bootPcs: number[]): { offset: number; margin: number } {
     const w = Math.min(this.n, bootPcs.length + 8);
     let bestOff = 0;
     let bestCost = INF;
+    let secondCost = INF;
     for (let off = 0; off < 12; off++) {
       const c = this.dtwCost(bootPcs, off, w);
       if (c < bestCost) {
+        secondCost = bestCost;
         bestCost = c;
         bestOff = off;
+      } else if (c < secondCost) {
+        secondCost = c;
       }
     }
-    return bestOff;
+    return { offset: bestOff, margin: secondCost === INF ? INF : secondCost - bestCost };
   }
 
   private state(clarity: number): AlignState {
