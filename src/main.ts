@@ -9,7 +9,9 @@ import songJson from './data/joy-to-the-world.json';
 import { flatten, keyToPc, type Song, type FlatSyllable } from './song.ts';
 import { MicCapture, type AudioFrame } from './audio/capture.ts';
 import { MicRecorder, downloadBlob } from './audio/recorder.ts';
+import { OnsetDetector } from './audio/onset.ts';
 import { OnlineAligner } from './align/aligner.ts';
+import { RhythmTracker, fusePosition } from './align/rhythm.ts';
 import { LineMachine } from './align/linemachine.ts';
 import { Teleprompter, type PromptLine } from './ui/teleprompter.ts';
 import { DebugOverlay } from './ui/debug.ts';
@@ -81,19 +83,40 @@ const recorder = new MicRecorder();
 
 let aligner = new OnlineAligner(flat);
 let lm = new LineMachine(song, flat);
+let onsetDet = new OnsetDetector({});
+let rhythm = new RhythmTracker(flat.length);
 let lastIdx = 0;
 let started = false;
 let doneShown = false;
 let capture: MicCapture | null = null;
 let clarityEma = 0;
+let t0 = -1;
 
 function globalIdx(verse0: number, line0: number): number {
   return (verseStarts[verse0] ?? 0) + line0;
 }
 
 function onFrame(frame: AudioFrame): void {
+  const now = performance.now() / 1000;
+  if (t0 < 0) t0 = now;
+  const rel = now - t0;
+
+  // Rhythm: each syllable onset advances the onset-driven cursor.
+  if (onsetDet.push({ rms: frame.rms, voiced: frame.voiced }, rel)) rhythm.noteOnset(rel);
+
   const st = aligner.push(frame.pc, frame.voiced, frame.clarity);
-  const ls = lm.update(st);
+  // Fuse onset pacing with the pitch track; the highlight follows the fused
+  // position so neither a noisy pitch stream nor a missed onset runs away.
+  const fused = fusePosition({
+    rhythm,
+    pitchPos: st.position,
+    pitchConf: st.confidence,
+    pitchStarted: st.started,
+    t: rel,
+    voiced: frame.voiced,
+  });
+  const done = st.done || rhythm.position >= flat.length - 1;
+  const ls = lm.update({ ...st, position: fused, done });
   const gIdx = globalIdx(ls.verse, ls.line);
   if (gIdx !== lastIdx) {
     lastIdx = gIdx;
@@ -102,7 +125,7 @@ function onFrame(frame: AudioFrame): void {
   }
   if (frame.voiced) clarityEma = clarityEma * 0.92 + frame.clarity * 0.08;
   debug.update(frame, st, aligner.tempoFramesPerBeat, clarityEma);
-  recorder.log(performance.now() / 1000, frame.pc, frame.voiced, frame.clarity, st.position, ls.verse, ls.line, st.confidence);
+  recorder.log(performance.now() / 1000, frame.pc, frame.voiced, frame.clarity, fused, ls.verse, ls.line, st.confidence);
 
   if (st.started) {
     if (!started) {
@@ -147,6 +170,9 @@ async function start(): Promise<void> {
 function reset(): void {
   aligner = new OnlineAligner(flat);
   lm = new LineMachine(song, flat);
+  onsetDet = new OnsetDetector({});
+  rhythm = new RhythmTracker(flat.length);
+  t0 = -1;
   lastIdx = 0;
   started = false;
   doneShown = false;
