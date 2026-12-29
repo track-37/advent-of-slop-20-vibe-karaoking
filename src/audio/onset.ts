@@ -28,9 +28,12 @@ export interface OnsetOptions {
 }
 
 const DEFAULTS: Required<OnsetOptions> = {
-  minInterval: 0.14,
-  riseK: 2.5,
-  minAbs: 0.004,
+  // Tuned against human-marked ground truth (tools/tune.ts, four recordings):
+  // a shorter debounce and this threshold caught fast/soft syllable attacks the
+  // stricter settings missed, which was the tracker falling progressively behind.
+  minInterval: 0.09,
+  riseK: 2.0,
+  minAbs: 0.003,
   smooth: 0.4,
 };
 
