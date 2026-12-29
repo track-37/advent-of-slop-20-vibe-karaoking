@@ -30,7 +30,7 @@ export interface YinOptions {
 }
 
 const DEFAULTS: Required<YinOptions> = {
-  minFreq: 70,
+  minFreq: 60,
   maxFreq: 1100,
   threshold: 0.12,
   rmsFloor: 0.004,
@@ -140,7 +140,7 @@ export function yin(buf: Float32Array, sampleRate: number, opts: YinOptions = {}
  * strips it before YIN. State is reset per window, which is fine because the
  * filter settles in a few ms inside a ~40 ms window.
  */
-export function highpassFrame(buf: Float32Array, sampleRate: number, cutoff = 90): Float32Array {
+export function highpassFrame(buf: Float32Array, sampleRate: number, cutoff = 50): Float32Array {
   const out = new Float32Array(buf.length);
   const rc = 1 / (2 * Math.PI * cutoff);
   const a = rc / (rc + 1 / sampleRate);
