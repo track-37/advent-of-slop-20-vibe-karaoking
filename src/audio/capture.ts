@@ -66,7 +66,10 @@ export class MicCapture {
     }
     const src = this.ctx.createMediaStreamSource(this.stream);
     this.analyser = this.ctx.createAnalyser();
-    this.analyser.fftSize = this.opt.fftSize ?? 2048;
+    // 4096 @ 48k = ~85ms: a low singing fundamental (70-160Hz) needs several
+    // periods per window for YIN's autocorrelation to lock; 2048 (42ms) is only
+    // ~3 periods at 74Hz and wobbles on a moving melody.
+    this.analyser.fftSize = this.opt.fftSize ?? 4096;
     this.analyser.smoothingTimeConstant = 0;
     src.connect(this.analyser);
     this.buf = new Float32Array(this.analyser.fftSize);
