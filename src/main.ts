@@ -117,14 +117,13 @@ function onFrame(frame: AudioFrame): void {
     voiced: frame.voiced,
     prev: fusedPos,
   }));
-  // "Amen" must be tied to the DISPLAYED highlight reaching the end, NOT the
-  // aligner's internal best. All four verses share one melody, so the DTW's pitch
-  // classes repeat every verse and the monotonic tracker can run ahead to the
-  // final syllable while the singer is still on verse 2 -- the reported false
-  // "Amen" one line into verse 2. The fused position is what the user sees (and
-  // is bounded by the onset cursor), so require IT to reach the last syllable.
-  const done = fused >= flat.length - 1;
-  const ls = lm.update({ ...st, position: fused, done });
+  // "Amen" lives in the LineMachine now: the DISPLAYED line must be the last
+  // line and the singer must then go quiet (DONE_SILENCE_SEC). It is never keyed
+  // on the cursor/aligner position: all four verses share one melody, so the DTW
+  // and the onset cursor can both run ahead (round 25's false "Amen", one line
+  // into verse 2), and the breath-gated crossings keep the displayed line at
+  // what the user actually sees.
+  const ls = lm.update({ ...st, position: fused, voiced: frame.voiced, t: rel });
   const gIdx = globalIdx(ls.verse, ls.line);
   if (gIdx !== lastIdx) {
     lastIdx = gIdx;

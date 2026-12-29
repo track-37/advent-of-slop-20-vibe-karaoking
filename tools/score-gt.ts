@@ -53,7 +53,7 @@ for (let s = 0; s + FRAME < samples.length; s += HOP) {
   if (det.push({ rms: pf.rms, voiced: pf.voiced }, rel)) rhythm.noteOnset(rel);
   const st = aligner.push(pc, pf.voiced, pf.clarity);
   fusedPos = fusePosition({ rhythm, pitchPos: st.position, pitchConf: st.confidence, pitchStarted: st.started, t: rel, voiced: pf.voiced, prev: fusedPos });
-  const ls = lm.update({ ...st, position: fusedPos });
+  const ls = lm.update({ ...st, position: fusedPos, voiced: pf.voiced, t: rel });
   const g = ls.verse * LPP + ls.line;
   if (g !== lastG) { if (!starts.has(g)) starts.set(g, rel); lastG = g; }
 }

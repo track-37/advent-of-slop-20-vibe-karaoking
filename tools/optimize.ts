@@ -15,10 +15,11 @@ const RECS: [string, string, string][] = [
   ['rec0', '/tmp/opencode/day20/tune/rec0.wav', 'tools/day20-ground-truth-0.json'],
   ['rec2', '/tmp/opencode/day20/tune/rec2.wav', 'tools/day20-ground-truth-2.json'],
   ['rec6', '/tmp/opencode/day20/tune/rec6.wav', 'tools/day20-ground-truth-6.json'],
+  ['rec19', '/tmp/opencode/day20/real19/user.wav', 'tools/day20-ground-truth-19.json'],
 ];
 const FRAME = '1024', HOP = '512';
-const DIPS = [1.05, 1.1, 1.15, 1.2];
-const MIS = [0.09, 0.1, 0.12];
+const DIPS = [1.1, 1.15, 1.2];
+const MIS = [0.1, 0.2, 0.25, 0.3, 0.35];
 
 function score(wav: string, gt: string, dip: number, mi: number): { pen: number; cov: string } {
   const out = execFileSync('node', ['tools/score-gt.ts', wav, gt, String(dip), String(mi), FRAME, HOP], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
