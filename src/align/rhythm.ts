@@ -60,6 +60,9 @@ export interface FuseArgs {
   /** seconds since start, for onset-silence timing */
   t: number;
   voiced: boolean;
+  /** previously emitted fused position; the result never goes below it (a
+   *  teleprompter must not move backwards) */
+  prev?: number;
 }
 
 /** Combine the onset-driven cursor with the pitch position into one syllable index. */
@@ -73,5 +76,5 @@ export function fusePosition(a: FuseArgs): number {
     // Onsets silent but still singing: let pitch nudge forward (bounded).
     fused = Math.max(fused, Math.min(a.pitchPos, a.rhythm.position + 3));
   }
-  return fused;
+  return Math.max(a.prev ?? 0, fused);
 }

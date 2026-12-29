@@ -91,6 +91,7 @@ let doneShown = false;
 let capture: MicCapture | null = null;
 let clarityEma = 0;
 let t0 = -1;
+let fusedPos = 0;
 
 function globalIdx(verse0: number, line0: number): number {
   return (verseStarts[verse0] ?? 0) + line0;
@@ -107,14 +108,15 @@ function onFrame(frame: AudioFrame): void {
   const st = aligner.push(frame.pc, frame.voiced, frame.clarity);
   // Fuse onset pacing with the pitch track; the highlight follows the fused
   // position so neither a noisy pitch stream nor a missed onset runs away.
-  const fused = fusePosition({
+  const fused = (fusedPos = fusePosition({
     rhythm,
     pitchPos: st.position,
     pitchConf: st.confidence,
     pitchStarted: st.started,
     t: rel,
     voiced: frame.voiced,
-  });
+    prev: fusedPos,
+  }));
   const done = st.done || rhythm.position >= flat.length - 1;
   const ls = lm.update({ ...st, position: fused, done });
   const gIdx = globalIdx(ls.verse, ls.line);
@@ -173,6 +175,7 @@ function reset(): void {
   onsetDet = new OnsetDetector({});
   rhythm = new RhythmTracker(flat.length);
   t0 = -1;
+  fusedPos = 0;
   lastIdx = 0;
   started = false;
   doneShown = false;

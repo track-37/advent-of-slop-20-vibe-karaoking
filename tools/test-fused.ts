@@ -27,6 +27,7 @@ const det = new OnsetDetector({});
 const rhythm = new RhythmTracker(flat.length);
 
 let t0 = -1;
+let fusedPos = 0;
 const traj: string[] = [];
 let lastKey = '';
 for (let s = 0; s + FRAME < samples.length; s += HOP) {
@@ -39,8 +40,8 @@ for (let s = 0; s + FRAME < samples.length; s += HOP) {
   const rel = t - t0;
   if (det.push({ rms: pf.rms, voiced: pf.voiced }, rel)) rhythm.noteOnset(rel);
   const st = aligner.push(pc, pf.voiced, pf.clarity);
-  const fused = fusePosition({ rhythm, pitchPos: st.position, pitchConf: st.confidence, pitchStarted: st.started, t: rel, voiced: pf.voiced });
-  const ls = lm.update({ ...st, position: fused });
+  fusedPos = fusePosition({ rhythm, pitchPos: st.position, pitchConf: st.confidence, pitchStarted: st.started, t: rel, voiced: pf.voiced, prev: fusedPos });
+  const ls = lm.update({ ...st, position: fusedPos });
   const k = `v${ls.verse + 1}L${ls.line + 1}`;
   if (k !== lastKey) { traj.push(`${rel.toFixed(1)}:${k}`); lastKey = k; }
 }
