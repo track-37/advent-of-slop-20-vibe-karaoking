@@ -86,8 +86,8 @@ export class OnlineAligner {
     this.n = template.length;
     this.opt = {
       keyBootstrapFrames: opts.keyBootstrapFrames ?? 20,
-      keyBootstrapMax: opts.keyBootstrapMax ?? 48,
-      keyMargin: opts.keyMargin ?? 0.25,
+      keyBootstrapMax: opts.keyBootstrapMax ?? 32,
+      keyMargin: opts.keyMargin ?? 0.18,
       skipCost: opts.skipCost ?? 2,
       minClarity: opts.minClarity ?? 0.25,
       lookahead: opts.lookahead ?? 6,

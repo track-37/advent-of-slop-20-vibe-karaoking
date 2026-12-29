@@ -76,5 +76,8 @@ export function fusePosition(a: FuseArgs): number {
     // Onsets silent but still singing: let pitch nudge forward (bounded).
     fused = Math.max(fused, Math.min(a.pitchPos, a.rhythm.position + 3));
   }
+  // Bound the instantaneous jump so a post-stall burst of onsets or a pitch
+  // correction walks the highlight up instead of skipping lines in one frame.
+  fused = Math.min(fused, (a.prev ?? 0) + 3);
   return Math.max(a.prev ?? 0, fused);
 }
