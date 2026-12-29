@@ -21,12 +21,14 @@ The whole pipeline runs in the page, no server, no API keys:
 2. **Pitch** — [YIN](https://doi.org/10.1121/1.1457712) per frame: difference function →
    cumulative-mean-normalised difference → thresholded valley → parabolic interpolation. The
    valley depth doubles as the voicing gate. Pure TypeScript, unit-testable.
-3. **Align** — an online dynamic-time-warps the singer's **pitch classes** against a template of
-   the tune. Matching on pitch classes with one global key offset makes it **key-invariant**
-   (the offset is bootstrapped by trying all 12 transpositions against the opening phrase) and
-   **octave-agnostic**; the DTW warp makes it **tempo-free**; unvoiced frames never advance the
-   path, so **pauses and mistakes** don't drag you backwards. A duration nudge resolves runs of
-   repeated notes.
+3. **Align & pace** — two trackers, fused. The **pitch** path online-dynamic-time-warps the singer's
+   **pitch classes** against the template: matching on pitch classes with one bootstrapped global
+   key offset makes it **key-invariant** and **octave-agnostic**, the DTW warp makes it
+   **tempo-free**, and unvoiced frames never advance the path. The **rhythm** path detects syllable
+   onsets (energy envelope + adaptive median/MAD threshold + debounce) and advances a syllable
+   cursor one step per onset. A fused position lets onsets drive the pace while a confident pitch
+   track caps runaway and rescues onset-silent passages — so a wobbly fundamental can't make the
+   words race ahead of the singer.
 4. **Lines** — a hysteresis state machine only moves the highlight on sustained evidence, which is
    what makes line-level tracking stable where word-level would flicker.
 5. **Display** — current line white with a soft glow, next two gray, roll-up on each advance.
@@ -59,8 +61,10 @@ node tools/test-align.ts 4 0 100 0 0 0   # verses keyOff tempo noise pauseEvery 
   [Hymnary.org](https://hymnary.org/text/joy_to_the_world_the_lord_is_come).
 - **Methods:** YIN pitch tracking (de Cheveigné & Kawahara, 2002); online DTW score following
   (Dixon, 2005); the karaoke industry's known-melody-template approach (SingStar/UltraStar note
-  tracks). Feasibility research: `research/day20-feasibility.md` and `research/day20-plan.md` in
-  the workspace.
+  tracks); singing-voice onset detection (Faghih et al., *Applied Sciences* 12:7391, 2022 —
+  energy+flux fusion with an adaptive threshold for soft singing onsets; Toh et al., ISMIR 2008 —
+  multi-feature fusion for solo-singing onsets). Feasibility research: `research/day20-feasibility.md`
+  and `research/day20-plan.md` in the workspace.
 
 ## How it was made
 
