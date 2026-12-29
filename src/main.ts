@@ -117,7 +117,13 @@ function onFrame(frame: AudioFrame): void {
     voiced: frame.voiced,
     prev: fusedPos,
   }));
-  const done = st.done || rhythm.position >= flat.length - 1;
+  // "Amen" must be tied to the DISPLAYED highlight reaching the end, NOT the
+  // aligner's internal best. All four verses share one melody, so the DTW's pitch
+  // classes repeat every verse and the monotonic tracker can run ahead to the
+  // final syllable while the singer is still on verse 2 -- the reported false
+  // "Amen" one line into verse 2. The fused position is what the user sees (and
+  // is bounded by the onset cursor), so require IT to reach the last syllable.
+  const done = fused >= flat.length - 1;
   const ls = lm.update({ ...st, position: fused, done });
   const gIdx = globalIdx(ls.verse, ls.line);
   if (gIdx !== lastIdx) {
