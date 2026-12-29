@@ -41,6 +41,10 @@ export interface AlignerOptions {
   lookahead?: number;
   /** cost margin the next position must beat the current by before advancing */
   advanceMargin?: number;
+  /** a candidate syllable is only eligible to advance onto if the currently
+   *  sung pitch class is within this many semitones of it, so transition /
+   *  consonant garbage cannot drag the position onto an unmatched note */
+  advanceTolerance?: number;
 }
 
 export interface AlignState {
@@ -88,6 +92,7 @@ export class OnlineAligner {
       minClarity: opts.minClarity ?? 0.25,
       lookahead: opts.lookahead ?? 6,
       advanceMargin: opts.advanceMargin ?? 1.5,
+      advanceTolerance: opts.advanceTolerance ?? 2,
     };
     this.col = new Float64Array(this.n);
     this.prev = new Float64Array(this.n);
@@ -171,6 +176,10 @@ export class OnlineAligner {
     let candVal = this.col[this.maxPos]!;
     let secondVal = INF;
     for (let i = this.maxPos + 1; i <= hi; i++) {
+      // Only advance onto a syllable the singer is actually singing right now;
+      // transition/consonant garbage cannot pull the position onto an
+      // unmatched note (this is what stopped the fast-forward runs).
+      if (this.cost(i, pc) > this.opt.advanceTolerance) continue;
       const v = this.col[i]!;
       if (v < candVal) {
         secondVal = candVal;
