@@ -26,13 +26,10 @@ const samples = new Float32Array(Math.floor(dataLen / 2));
 for (let i = 0; i < samples.length; i++) samples[i] = buf.readInt16LE(dataOff + 8 + i * 2) / 32768;
 const FRAME = 1024, HOP = 512;
 
-interface Opts { cap: boolean; capTol: number; catchUp: boolean; minInterval: number; riseK: number; minAbs: number; }
-const CONFIGS: [string, Opts][] = [
-  ['A mi.09 k1.5', { cap: false, capTol: 8, catchUp: true, minInterval: 0.09, riseK: 1.5, minAbs: 0.003 }],
-  ['B mi.09 k2.0', { cap: false, capTol: 8, catchUp: true, minInterval: 0.09, riseK: 2.0, minAbs: 0.003 }],
-  ['C mi.11 k1.5', { cap: false, capTol: 8, catchUp: true, minInterval: 0.11, riseK: 1.5, minAbs: 0.003 }],
-  ['D mi.09 k1.0', { cap: false, capTol: 8, catchUp: true, minInterval: 0.09, riseK: 1.0, minAbs: 0.003 }],
-];
+interface Opts { cap: boolean; capTol: number; catchUp: boolean; minInterval: number; riseK: number; minAbs: number; dipFactor: number; }
+const CONFIGS: [string, Opts][] = [];
+for (const dip of [1.1, 1.2, 1.35, 1.5])
+  CONFIGS.push([`dip${dip}`, { cap: false, capTol: 8, catchUp: true, minInterval: 0.09, riseK: 1.5, minAbs: 0.003, dipFactor: dip }]);
 
 function fuseLocal(rhythm: RhythmTracker, pitchPos: number, pitchConf: number, pitchStarted: boolean, t: number, voiced: boolean, o: Opts, prev: number): number {
   let fused = rhythm.position;
@@ -44,7 +41,7 @@ function fuseLocal(rhythm: RhythmTracker, pitchPos: number, pitchConf: number, p
 function run(o: Opts): { starts: Map<number, number>; meanAbs: number } {
   const aligner = new OnlineAligner(flat);
   const lm = new LineMachine(song, flat);
-  const det = new OnsetDetector({ minInterval: o.minInterval, riseK: o.riseK, minAbs: o.minAbs });
+  const det = new OnsetDetector({ minInterval: o.minInterval, riseK: o.riseK, minAbs: o.minAbs, dipFactor: o.dipFactor });
   const rhythm = new RhythmTracker(flat.length);
   let t0 = -1, prev = 0;
   const starts = new Map<number, number>();

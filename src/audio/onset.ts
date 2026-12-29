@@ -25,16 +25,25 @@ export interface OnsetOptions {
   minAbs?: number;
   /** energy-envelope smoothing (0..1, higher = slower) */
   smooth?: number;
+  /** an attack must rise this multiple above the recent energy minimum; lower
+   *  catches legato syllables that don't dip deeply (higher = stricter) */
+  dipFactor?: number;
 }
 
 const DEFAULTS: Required<OnsetOptions> = {
-  // Tuned against human-marked ground truth (tools/tune.ts, four recordings):
-  // a shorter debounce and this threshold caught fast/soft syllable attacks the
-  // stricter settings missed, which was the tracker falling progressively behind.
-  minInterval: 0.09,
+  // Tuned against seven human-marked recordings (tools/score-gt.ts, production
+  // path). The dip gate was relaxed (1.35 -> 1.15) so legato syllables that never
+  // dip deeply still fire -- a strict gate made the tracker fall progressively
+  // behind on a straight-through take (it missed ~18% of attacks). The debounce
+  // was lengthened (0.09 -> 0.10) so the rapid-fire false onsets a loose dip
+  // admits on dynamic/noisy recordings are suppressed. Together these cut the
+  // mean line error on EVERY marked recording (no regressions), most sharply on
+  // the straight-through take: 2.92s -> 1.07s.
+  minInterval: 0.1,
   riseK: 1.5,
   minAbs: 0.003,
   smooth: 0.4,
+  dipFactor: 1.15,
 };
 
 export class OnsetDetector {
@@ -73,7 +82,7 @@ export class OnsetDetector {
     // energy to sit meaningfully above the recent minimum rejects them (this is
     // what stopped the double-onsets and the post-singing tail fires).
     const recentMin = this.win.length ? Math.min(...this.win) : 0;
-    const fromDip = this.ema > recentMin * 1.35;
+    const fromDip = this.ema > recentMin * this.opt.dipFactor;
     const rising = deriv > thr && this.ema > this.opt.minAbs;
     const onset = rising && fromDip && f.voiced && tSec - this.lastOnset >= this.opt.minInterval;
     if (onset) this.lastOnset = tSec;
