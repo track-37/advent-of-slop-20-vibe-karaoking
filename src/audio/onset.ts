@@ -32,7 +32,7 @@ const DEFAULTS: Required<OnsetOptions> = {
   // a shorter debounce and this threshold caught fast/soft syllable attacks the
   // stricter settings missed, which was the tracker falling progressively behind.
   minInterval: 0.09,
-  riseK: 2.0,
+  riseK: 1.5,
   minAbs: 0.003,
   smooth: 0.4,
 };
@@ -42,6 +42,7 @@ export class OnsetDetector {
   private ema = 0;
   private prev = 0;
   private hist: number[] = [];
+  private win: number[] = [];
   private lastOnset = -1e9;
 
   constructor(opt: OnsetOptions = {}) {
@@ -57,6 +58,8 @@ export class OnsetDetector {
 
     this.hist.push(deriv);
     if (this.hist.length > 48) this.hist.shift();
+    this.win.push(this.ema);
+    if (this.win.length > 14) this.win.shift();
 
     // Robust adaptive threshold: median + riseK * median-absolute-deviation.
     const sorted = [...this.hist].sort((a, b) => a - b);
@@ -65,8 +68,14 @@ export class OnsetDetector {
     const mad = devs[Math.floor(devs.length / 2)] ?? 0;
     const thr = Math.max(this.opt.minAbs, med + this.opt.riseK * mad);
 
+    // A syllable attack rises from a recent trough (consonant / breath gap).
+    // Vibrato swells and noise rise from a mid-level, so requiring the current
+    // energy to sit meaningfully above the recent minimum rejects them (this is
+    // what stopped the double-onsets and the post-singing tail fires).
+    const recentMin = this.win.length ? Math.min(...this.win) : 0;
+    const fromDip = this.ema > recentMin * 1.35;
     const rising = deriv > thr && this.ema > this.opt.minAbs;
-    const onset = rising && f.voiced && tSec - this.lastOnset >= this.opt.minInterval;
+    const onset = rising && fromDip && f.voiced && tSec - this.lastOnset >= this.opt.minInterval;
     if (onset) this.lastOnset = tSec;
     return onset;
   }
@@ -75,6 +84,7 @@ export class OnsetDetector {
     this.ema = 0;
     this.prev = 0;
     this.hist = [];
+    this.win = [];
     this.lastOnset = -1e9;
   }
 }
