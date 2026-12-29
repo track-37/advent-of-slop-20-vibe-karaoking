@@ -1,3 +1,5 @@
 node_modules/
 dist/
 .DS_Store
+# local-only debug exports (contain the user's mic audio; keep out of the public repo)
+tools/day20-debug-*.json
