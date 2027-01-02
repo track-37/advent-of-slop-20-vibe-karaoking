@@ -1,18 +1,15 @@
 // Day 20 — "Vibe karaoking". Sing "Joy to the World" a cappella from memory and
 // the words follow you: the current line lights white, the next two show gray.
 //
-// Pipeline: mic -> YIN pitch -> online DTW against the Antioch template ->
-// line state machine (hysteresis) -> teleprompter. See research/day20-*.md.
+// Pipeline: mic -> YIN pitch + energy onsets -> SongTracker (one globally-fitted
+// tempo/position model) -> teleprompter + confidence meter. See src/align/tracker.ts.
 
 import './style.css';
 import songJson from './data/joy-to-the-world.json';
-import { flatten, keyToPc, type Song, type FlatSyllable } from './song.ts';
+import { flatten, type Song } from './song.ts';
 import { MicCapture, type AudioFrame } from './audio/capture.ts';
 import { MicRecorder, downloadBlob } from './audio/recorder.ts';
-import { OnsetDetector } from './audio/onset.ts';
-import { OnlineAligner } from './align/aligner.ts';
-import { RhythmTracker, fusePosition } from './align/rhythm.ts';
-import { LineMachine } from './align/linemachine.ts';
+import { SongTracker, confidenceColor } from './align/tracker.ts';
 import { Teleprompter, type PromptLine } from './ui/teleprompter.ts';
 import { DebugOverlay } from './ui/debug.ts';
 
@@ -20,7 +17,7 @@ const app = document.querySelector<HTMLElement>('#app');
 if (app === null) throw new Error('Missing #app in index.html');
 
 const song = songJson as Song;
-const flat: FlatSyllable[] = flatten(song);
+const flat = flatten(song);
 
 // ---- DOM ----
 const stage = el('div', 'stage');
@@ -32,6 +29,12 @@ subtitle.textContent = `${song.tune ?? ''} · sing along — the words follow yo
 titleBlock.append(h1, subtitle);
 
 const prompterRoot = el('div', 'prompter-root');
+
+const confMeter = el('div', 'conf-meter');
+const confFill = el('div', 'conf-fill');
+confMeter.appendChild(confFill);
+confMeter.hidden = true;
+
 const controls = el('div', 'controls');
 const startBtn = el('button', 'btn start');
 startBtn.textContent = 'Start singing';
@@ -46,7 +49,7 @@ controls.append(startBtn, againBtn, debugBtn, exportBtn);
 
 const status = el('div', 'status');
 status.textContent = '';
-stage.append(titleBlock, prompterRoot, controls, status);
+stage.append(titleBlock, prompterRoot, confMeter, controls, status);
 
 const doneCard = el('div', 'done-card');
 doneCard.hidden = true;
@@ -81,17 +84,13 @@ prompter.setDimmed(true);
 const debug = new DebugOverlay(debugRoot, flat.length, keyToPc(song.key));
 const recorder = new MicRecorder();
 
-let aligner = new OnlineAligner(flat);
-let lm = new LineMachine(song, flat);
-let onsetDet = new OnsetDetector({});
-let rhythm = new RhythmTracker(flat.length);
+let tracker = new SongTracker(song, flat);
 let lastIdx = 0;
 let started = false;
 let doneShown = false;
 let capture: MicCapture | null = null;
 let clarityEma = 0;
 let t0 = -1;
-let fusedPos = 0;
 
 function globalIdx(verse0: number, line0: number): number {
   return (verseStarts[verse0] ?? 0) + line0;
@@ -102,52 +101,35 @@ function onFrame(frame: AudioFrame): void {
   if (t0 < 0) t0 = now;
   const rel = now - t0;
 
-  // Rhythm: each syllable onset advances the onset-driven cursor.
-  if (onsetDet.push({ rms: frame.rms, voiced: frame.voiced }, rel)) rhythm.noteOnset(rel);
+  const st = tracker.push(
+    { rms: frame.rms, voiced: frame.voiced, pc: frame.pc, clarity: frame.clarity, f0: frame.f0 },
+    rel,
+  );
 
-  const st = aligner.push(frame.pc, frame.voiced, frame.clarity);
-  // Fuse onset pacing with the pitch track; monotonic so the highlight never
-  // moves backwards.
-  const fused = (fusedPos = fusePosition({
-    rhythm,
-    pitchPos: st.position,
-    pitchConf: st.confidence,
-    pitchStarted: st.started,
-    t: rel,
-    voiced: frame.voiced,
-    prev: fusedPos,
-  }));
-  // "Amen" lives in the LineMachine now: the DISPLAYED line must be the last
-  // line and the singer must then go quiet (DONE_SILENCE_SEC). It is never keyed
-  // on the cursor/aligner position: all four verses share one melody, so the DTW
-  // and the onset cursor can both run ahead (round 25's false "Amen", one line
-  // into verse 2), and the breath-gated crossings keep the displayed line at
-  // what the user actually sees.
-  const ls = lm.update({ ...st, position: fused, voiced: frame.voiced, t: rel });
-  const gIdx = globalIdx(ls.verse, ls.line);
+  const gIdx = globalIdx(st.verse, st.line);
   if (gIdx !== lastIdx) {
     lastIdx = gIdx;
     prompter.show(gIdx);
     prompter.setDimmed(false);
   }
-  if (frame.voiced) clarityEma = clarityEma * 0.92 + frame.clarity * 0.08;
-  debug.update(frame, st, aligner.tempoFramesPerBeat, clarityEma);
-  recorder.log(performance.now() / 1000, frame.pc, frame.voiced, frame.clarity, fused, ls.verse, ls.line, st.confidence);
 
-  // Un-dim the moment singing starts -- the first syllable onset -- NOT only once
-  // the key bootstrap locks. The bootstrap needs 20-32 voiced frames, which on a
-  // phone with a sagging frame rate is several seconds; by the time it locks the
-  // singer is already on line 2, so line 1 never showed bright (the reported
-  // "first line doesn't highlight until I'm at the second"). The onset cursor
-  // (rhythm) starts on the first attack, well before the key is known.
-  if ((rhythm.hasStarted || st.started) && !started) {
+  // confidence meter: green -> yellow -> red, display-only
+  if (st.started) {
+    confMeter.hidden = false;
+    confFill.style.width = `${Math.round(st.confidence * 100)}%`;
+    confFill.style.background = confidenceColor(st.confidence);
+  }
+
+  if (frame.voiced) clarityEma = clarityEma * 0.92 + frame.clarity * 0.08;
+  debug.update(frame, st, clarityEma);
+  recorder.log(performance.now() / 1000, frame.pc, frame.voiced, frame.clarity, st.position, st.verse, st.line, st.confidence);
+
+  // Un-dim the moment singing starts.
+  if (st.started && !started) {
     started = true;
     prompter.setDimmed(false);
   }
   if (st.started) {
-    // A persistently low mic clarity means the input itself is degraded (a
-    // Bluetooth hands-free profile, a noisy room, heavy OS processing) — surface
-    // it instead of silently tracking garbage.
     status.textContent =
       clarityEma < 0.35
         ? 'mic audio looks noisy — try disabling Bluetooth or using the built-in mic'
@@ -156,7 +138,7 @@ function onFrame(frame: AudioFrame): void {
     status.textContent = frame.voiced ? 'finding the key…' : 'listening for your voice…';
   }
 
-  if (ls.done && !doneShown) {
+  if (st.done && !doneShown) {
     doneShown = true;
     doneCard.hidden = false;
     doneCard.classList.add('show');
@@ -181,15 +163,12 @@ async function start(): Promise<void> {
 }
 
 function reset(): void {
-  aligner = new OnlineAligner(flat);
-  lm = new LineMachine(song, flat);
-  onsetDet = new OnsetDetector({});
-  rhythm = new RhythmTracker(flat.length);
+  tracker = new SongTracker(song, flat);
   t0 = -1;
-  fusedPos = 0;
   lastIdx = 0;
   started = false;
   doneShown = false;
+  confMeter.hidden = true;
   doneCard.classList.remove('show');
   doneCard.hidden = true;
   prompter.show(0);
@@ -200,7 +179,6 @@ function reset(): void {
 startBtn.addEventListener('click', () => void start());
 doneBtn.addEventListener('click', () => {
   reset();
-  // keep the mic live; if it was stopped, restart it
   if (capture === null) void start();
 });
 againBtn.addEventListener('click', () => reset());
@@ -216,6 +194,17 @@ exportBtn.addEventListener('click', () => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'd' || e.key === 'D') debug.toggle();
 });
+
+function keyToPc(key: string | null): number {
+  if (key === null) return 0;
+  const LETTER_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const s = key.trim();
+  const letter = (s[0] ?? 'C').toUpperCase();
+  let pc = LETTER_PC[letter] ?? 0;
+  if (s.includes('#')) pc += 1;
+  if (s.includes('b')) pc -= 1;
+  return ((pc % 12) + 12) % 12;
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);

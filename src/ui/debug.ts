@@ -4,7 +4,7 @@
 // why a line advanced.
 
 import type { AudioFrame } from '../audio/capture.ts';
-import type { AlignState } from '../align/aligner.ts';
+import type { TrackerState } from '../align/tracker.ts';
 
 const CONTOUR_LEN = 320;
 const F_MIN = 80;
@@ -66,7 +66,7 @@ export class DebugOverlay {
     return this.visible;
   }
 
-  update(frame: AudioFrame, state: AlignState, tempoFramesPerBeat: number, micClarity = 0): void {
+  update(frame: AudioFrame, state: TrackerState, micClarity = 0): void {
     if (!this.visible) return;
 
     this.contour.push(frame.voiced && frame.f0 !== null ? frame.f0 : null);
@@ -77,14 +77,14 @@ export class DebugOverlay {
     this.markerEl.style.left = `${(frac * 100).toFixed(2)}%`;
 
     const resultKey = (this.songKeyPc + state.keyOffset) % 12;
-    const sign = state.keyOffset >= 0 ? '+' : '';
     this.statsEl.textContent =
       `pos ${state.position}/${this.totalSyllables - 1} · ` +
       `conf ${state.confidence.toFixed(2)} · ` +
-      `key ${sign}${state.keyOffset} → ${KEY_NAMES[resultKey] ?? '?'} · ` +
+      `tempo ${state.tempo.toFixed(2)} b/s · ` +
+      `key +${state.keyOffset} → ${KEY_NAMES[resultKey] ?? '?'} · ` +
       `${state.started ? 'tracking' : 'listening…'} · ` +
       `voiced ${frame.voiced ? 'Y' : 'n'} · clarity ${frame.clarity.toFixed(2)} · ` +
-      `mic ${micClarity.toFixed(2)} · frames/beat ${tempoFramesPerBeat.toFixed(1)}`;
+      `mic ${micClarity.toFixed(2)}`;
   }
 
   private drawContour(): void {

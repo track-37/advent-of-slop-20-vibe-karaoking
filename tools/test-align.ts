@@ -17,8 +17,7 @@
 
 import { readFileSync } from 'node:fs';
 import { yin, freqToMidi, midiToPc } from '../src/audio/pitch.ts';
-import { OnlineAligner } from '../src/align/aligner.ts';
-import { LineMachine } from '../src/align/linemachine.ts';
+import { SongTracker } from '../src/align/tracker.ts';
 import { flatten, type Song, type FlatSyllable } from '../src/song.ts';
 
 const song: Song = JSON.parse(
@@ -96,8 +95,7 @@ function expectedLineAt(timeline: SylTime[], sec: number): { verse: number; line
 const singSyllables = flat.filter((s) => s.verse <= nVerses);
 const { audio, timeline } = synthesize(singSyllables);
 
-const aligner = new OnlineAligner(singSyllables);
-const lm = new LineMachine(song, singSyllables);
+const tracker = new SongTracker(song, singSyllables);
 
 interface FrameResult { sec: number; verse: number; line: number; raw: number; conf: number; voiced: boolean; }
 const results: FrameResult[] = [];
@@ -109,11 +107,11 @@ for (let start = 0; start + FRAME < audio.length; start += HOP) {
   const pf = yin(frame, SR);
   const midi = freqToMidi(pf.f0);
   const pc = midi === null ? null : midiToPc(midi);
-  const st = aligner.push(pc, pf.voiced, pf.clarity);
+  const t = (start + FRAME / 2) / SR;
+  const st = tracker.push({ rms: 0, voiced: pf.voiced, pc, clarity: pf.clarity, f0: pf.f0 }, t);
   lastState = st;
   if (pf.voiced) voicedCount++;
-  const ls = lm.update(st);
-  results.push({ sec: (start + FRAME / 2) / SR, verse: ls.verse, line: ls.line, raw: ls.rawPosition, conf: st.confidence, voiced: pf.voiced });
+  results.push({ sec: t, verse: st.verse, line: st.line, raw: st.position, conf: st.confidence, voiced: pf.voiced });
 }
 
 // ---- analysis ----
